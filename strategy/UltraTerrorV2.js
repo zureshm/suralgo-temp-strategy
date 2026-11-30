@@ -30,10 +30,10 @@
 //          AND candle fully above WMA30 (neither wick nor body touching it).
 // BUY (INFRAEXTRA): same full INFRAGREEN condition set, but without needing
 //          the fresh UT Bot flip — the combined set itself is the trigger.
-//          Fires ONCE per eligible phase on the exact candle where the set
-//          transitions false→true, provided the firing candle is non-RED on
-//          the NORMAL candle (close >= open; HA can paint green while the
-//          real bar closed red). A red candle breaks eligibility, re-arming.
+//          Sampled every 5 candles: fires on each sampled candle where the
+//          set holds (frontend dedupes repeats), provided the firing candle
+//          is non-RED on the NORMAL candle (close >= open; HA can paint
+//          green while the real bar closed red).
 //
 // =============================================================================
 
@@ -146,14 +146,16 @@ function inCyanWindow(time) {
 // 10EMA rising lookback for REENTER (candles ago), same as DINKAN/TOMMAN
 const REENTER_EMA_LOOKBACK = 5;
 const PALEGREEN_EMA_LOOKBACK = 3;
-const INFRAEXTRA_SAMPLE_EVERY = 5; // check the loose INFRAEXTRA set every 5 candles
+const INFRAEXTRA_SAMPLE_EVERY = 5; // INFRAEXTRA condition set checked every 5th candle
 
-// Full INFRAGREEN eligibility at bar k (state check — no flip required):
+// Full INFRAEXTRA eligibility at bar k (state check — no UT Bot flip required):
 // GREEN bull, INFRAGREEN bull, close>VWAP, 10EMA>30EMA, 10EMA rising vs 5,
-// WMA30>WMA60, WMA30<10EMA, HA candle low clear of WMA30.
-function infraEligible(k, green, infraGreen, nC, vwap, ema10, ema30, wma30, wma60, ha) {
+// WMA30>WMA60, WMA30<10EMA, HA candle low clear of WMA30, and the NORMAL
+// candle non-RED (close >= open — HA can paint green over a red real bar).
+function infraEligible(k, green, infraGreen, nO, nC, vwap, ema10, ema30, wma30, wma60, ha) {
   if (k < REENTER_EMA_LOOKBACK) return false;
   if (green.pos[k] !== 1 || infraGreen.pos[k] !== 1) return false;
+  if (!(nC[k] >= nO[k])) return false;
   if (!(vwap[k] != null && nC[k] > vwap[k])) return false;
   if (!(ema10[k] != null && ema30[k] != null && ema10[k] > ema30[k])) return false;
   if (!(ema10[k] != null && ema10[k - REENTER_EMA_LOOKBACK] != null
@@ -248,17 +250,16 @@ function ultraTerrorV2(candles) {
       reason = "INFRAGREEN flip bullish above VWAP (K0.8/ATR10) → BUY while GREEN bullish, 10EMA>30EMA rising, WMA30<10EMA, candle clear of WMA30 (HA)";
     } else {
       // ── INFRAEXTRA: loose INFRAGREEN BUY, sampled every 5 candles ──
-      // No fresh flip needed — the full INFRAGREEN condition set holding is
-      // enough. Fires on EVERY sampled candle where the set holds, but the
-      // firing candle itself must be non-RED on the NORMAL candle
-      // (HA candles can paint green even when the real bar closed red).
+      // No UT Bot flip needed — the full condition set itself is the trigger.
+      // Fires on EVERY 5th candle where the set holds (frontend dedupes the
+      // repeats). The non-RED normal candle check is inside the set, so red
+      // real bars never emit it even though HA may paint them green.
       const onSample = i % INFRAEXTRA_SAMPLE_EVERY === 0;
-      const notRed = nC[i] >= nO[i]; // normal candle close not below its open
-      const eligibleNow = onSample && notRed
-        && infraEligible(i, green, infraGreen, nC, vwap, ema10, ema30, wma30, wma60, ha);
+      const eligibleNow = onSample
+        && infraEligible(i, green, infraGreen, nO, nC, vwap, ema10, ema30, wma30, wma60, ha);
       if (eligibleNow) {
         signal = "BUY";
-        reason = "(INFRAEXTRA) loose INFRAGREEN set holds on 5-candle sample, normal candle not red — GREEN bull, K0.8/ATR10 bull, close>VWAP, 10EMA>30EMA rising, WMA30>WMA60, WMA30<10EMA, candle clear of WMA30 (HA)";
+        reason = "(INFRAEXTRA) INFRAGREEN condition set holds on 5-candle sample — GREEN bull, K0.8/ATR10 bull, normal candle not red, close>VWAP, 10EMA>30EMA rising, WMA30>WMA60, WMA30<10EMA, candle clear of WMA30 (HA)";
       }
     }
   }
