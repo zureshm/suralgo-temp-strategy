@@ -14,6 +14,7 @@ const { utGptStrategy : HEIKIN_SUMESH_RE } = require("./strategy/UTGPTStrategy")
 const { utGptStrategy1 : HEIKIN_SMARTBUGGY_RE} = require("./strategy/UTGPTStrategy1");
 const { utGptStrategy2 : ULTRA_TERROR_MIX} = require("./strategy/UTGPTStrategy2");
 const { ultraTerrorV2 : ULTRA_TERROR_V2 } = require("./strategy/UltraTerrorV2");
+const { refinedTerror : REFINED_TERROR } = require("./strategy/RefinedTerror");
 const { utGptStrategy3 : HEIKIN_SMARTTHOMMAN_RE} = require("./strategy/UTGPTStrategy3");
 const { utGptStrategy4: HEIKIN_DINKAN_RE } = require("./strategy/UTGPTStrategy4");
 const { utGptStrategy4X :HEIKIN_CAREFUL_RE } = require("./strategy/UTGPTStrategy4X");
@@ -96,6 +97,7 @@ const strategies = {
   HEIKIN_TERROR,
   ULTRA_TERROR_MIX,
   ULTRA_TERROR_V2,
+  REFINED_TERROR,
   AVIYAL_BREAKOUT_RE,
   SMART_BREAKOUT,
   PATTERN_BREAKOUT,
@@ -106,7 +108,7 @@ const strategies = {
 };
 
 // Active strategy (default)
-let activeStrategy = "HEIKIN_TERROR";
+let activeStrategy = "REFINED_TERROR";
 
 // Store candles separately for each symbol
 const candleHistoryBySymbol = {};
